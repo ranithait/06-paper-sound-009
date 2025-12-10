@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="default">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sound Explorer Quiz! | ශබ්ද ගවේෂක ප්‍රශ්න විචාරය</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Noto+Sans+Sinhala:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ------------------- CSS Variables (Themes) ------------------- */
+        :root {
+            /* Default Theme (Blue/Orange) */
+            --color-primary: #3b82f6; /* Buttons, Borders */
+            --color-secondary: #f97316; /* Titles, Accents */
+            --color-success: #10b981; /* Correct Answer */
+            --color-danger: #ef4444; /* Wrong Answer */
+            /* Night Sky Theme */
+            --color-background: #0d1a2f; /* Dark Navy Blue */
+            --color-card: #ffffff;
+            --question-bg: #f0f9ff;
+            --text-color: #1e293b;
+            --sinhala-text-color: #334155;
+            --shadow: 0 15px 30px rgba(0, 0, 0, 0.3); 
+        }
+
+        [data-theme="secondary"] {
+            /* Secondary Theme (Pink/Green) */
+            --color-primary: #ec4899; 
+            --color-secondary: #10b981; 
+            --color-success: #3b82f6; 
+            --color-danger: #f87171; 
+            --color-background: #0d1a2f; 
+            --color-card: #ffffff;
+            --question-bg: #f9fafb;
+            --text-color: #581c87; 
+            --sinhala-text-color: #831843;
+        }
+
+        /* ------------------- BASE STYLING (Night Sky & Fixed Screen) ------------------- */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Use 100% height/width to ensure no scrollbar/white bar */
+            width: 100vw; 
+            height: 100vh;
+            margin: 0;
+            
+            /* Night Sky Background Gradient */
+            background: radial-gradient(ellipse at bottom, #0d1a2f 0%, #090a1a 100%);
+            transition: background-color 0.5s;
+            overflow: hidden; /* Crucial to prevent scrollbar/layout shift */
+        }
+
+        .sinhala {
+            font-family: 'Noto Sans Sinhala', sans-serif;
+            line-height: 1.6;
+        }
+
+        /* ------------------- QUIZ CONTAINER ------------------- */
+        .quiz-container {
+            background-color: rgba(255, 255, 255, 0.98); /* Slightly less opaque for night mode */
+            border-radius: 25px;
+            border: 5px solid var(--color-primary); 
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 800px;
+            padding: 40px; 
+            text-align: center;
+            position: relative;
+            z-index: 10; 
+            transition: all 0.5s;
+        }
+
+        h1 {
+            color: var(--color-secondary);
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+        
+        /* ------------------- QUESTION & TEXT (FIX: Removed Y-axis movement) ------------------- */
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            80% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .question-box {
+            background-color: var(--question-bg);
+            border: 3px dashed var(--color-primary); 
+            border-radius: 25px; 
+            padding: 20px; /* Reduced padding */
+            margin-bottom: 25px; 
+            min-height: 100px; 
+            text-align: left;
+            position: relative; 
+            transition: all 0.5s;
+        }
+        
+        /* Feedback Sticker Styling */
+        #feedback-sticker {
+            position: absolute;
+            top: 5px; 
+            right: 5px;
+            font-size: 1.8em; 
+            font-weight: 700;
+            z-index: 10;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        /* Specific size for the correct checkmark */
+        #feedback-sticker.correct-check {
+            font-size: 3em; 
+        }
+
+        .question-box p {
+            font-size: 1.4em; 
+            margin: 5px 0;
+            color: var(--text-color);
+            font-weight: 700; 
+        }
+        
+        .question-box p.sinhala {
+            font-size: 1.4em;
+            color: var(--sinhala-text-color);
+        }
+        
+        /* Explanation Text Area */
+        .explanation-text {
+            background-color: #fefce8; /* Light yellow background */
+            border: 1px solid #facc15;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 25px;
+            text-align: left;
+            font-size: 1.1em;
+            font-weight: 500;
+            color: #713f12; /* Dark brown text */
+            transition: background-color 0.3s;
+        }
+
+        /* ------------------- BUTTONS & INPUTS ------------------- */
+        .options-container {
+            display: grid;
+            gap: 15px;
+            grid-template-columns: 1fr 1fr;
+            margin-bottom: 20px;
+        }
+        
+        .option-btn, #start-btn, #next-btn, #restart-btn {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 18px 25px; 
+            border: none;
+            border-radius: 15px; 
+            cursor: pointer;
+            font-size: 1.2em; 
+            font-weight: 700;
+            transition: all 0.2s;
+            box-shadow: 0 6px var(--color-secondary); 
+            user-select: none;
+        }
+
+        .option-btn:hover, #start-btn:hover, #next-btn:hover, #restart-btn:hover {
+            background-color: color-mix(in srgb, var(--color-primary) 80%, black);
+            transform: translateY(-4px); 
+            box-shadow: 0 8px var(--color-secondary);
+        }
+
+        .option-btn:active, #start-btn:active, #next-btn:active, #restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px var(--color-secondary);
+        }
+
+        /* Feedback Colors */
+        .option-btn.correct {
+            background-color: var(--color-success);
+            box-shadow: 0 6px #047857; 
+        }
+
+        .option-btn.wrong {
+            background-color: var(--color-danger);
+            box-shadow: 0 6px #b91c1c; 
+        }
+        
+        /* Fill-in-the-Blank Input */
+        #fitb-input {
+            width: 100%;
+            padding: 20px;
+            border: 3px solid var(--color-primary); 
+            border-radius: 12px;
+            font-size: 1.3em; 
+            margin-top: 10px;
+            text-align: center;
+            text-transform: capitalize;
+            transition: all 0.5s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); 
+        }
+        
+        /* ------------------- DRAG AND DROP STYLES ------------------- */
+        #dnd-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            padding-top: 10px;
+        }
+
+        .drop-zone-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            padding: 15px 10px;
+            background-color: var(--question-bg);
+            border: 2px solid var(--color-primary);
+            border-radius: 10px;
+            width: 100%;
+            font-size: 1.3em;
+            line-height: 1.4;
+        }
+
+        .draggable-options {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            min-height: 60px;
+            border-radius: 15px;
+            border: 2px dashed var(--color-secondary);
+            background-color: #fefefe;
+            width: 100%;
+        }
+
+        .draggable-item {
+            background-color: var(--color-secondary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: grab;
+            font-weight: 700;
+            transition: transform 0.2s, background-color 0.2s, opacity 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            user-select: none;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+        
+        .drop-placeholder {
+            min-width: 150px;
+            min-height: 40px;
+            border: 2px dashed #9ca3af;
+            border-radius: 6px;
+            margin: 0 5px;
+            padding: 5px 10px;
+            background-color: #f3f4f6;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color);
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        
+        .drop-placeholder.filled {
+             border-style: solid;
+             border-color: var(--color-primary);
+             background-color: white;
+        }
+
+        /* Feedback for Drop Zone */
+        .drop-placeholder.correct {
+            border-color: var(--color-success);
+            background-color: color-mix(in srgb, var(--color-success) 10%, white);
+        }
+
+        .drop-placeholder.wrong {
+            border-color: var(--color-danger);
+            background-color: color-mix(in srgb, var(--color-danger) 10%, white);
+        }
+        
+        /* ------------------- FLOATING EMOJIS (DECORATIVE) ------------------- */
+        #floating-emoji-container {
+            position: fixed; 
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            pointer-events: none; /* Make the container completely non-interactive */
+            z-index: 5; 
+        }
+
+        .floating-emoji {
+            position: absolute;
+            font-size: 3em;
+            /* Removed: cursor: pointer; */
+            user-select: none;
+            pointer-events: none; /* Make individual elements non-interactive */
+            border-radius: 50%;
+            padding: 5px;
+            transition: transform 0.5s, opacity 0.5s;
+            
+            /* Gentle vertical float, preventing layout shift */
+            animation: gentle-float 15s infinite alternate ease-in-out; 
+            
+            opacity: 0.8;
+            z-index: 5;
+        }
+
+        /* NEW KEYFRAMES: Gentle vertical float */
+        @keyframes gentle-float {
+            0% { transform: translateY(0) scale(var(--scale, 1)); }
+            50% { transform: translateY(-15px) scale(var(--scale, 1.1)); } 
+            100% { transform: translateY(0) scale(var(--scale, 1)); }
+        }
+        
+        /* ------------------- CELESTIAL BACKGROUND STYLES ------------------- */
+        .celestial-object {
+            position: fixed;
+            z-index: 4; 
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        @keyframes celestial-path {
+            0% { transform: translate(-100vw, 120vh); opacity: 0; }
+            5% { opacity: 1; }
+            45% { transform: translate(120vw, -100vh); opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 0; }
+        }
+
+        .comet {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #E0FFFF; 
+            box-shadow: 0 0 10px 2px #E0FFFF;
+            animation: celestial-path 25s linear infinite;
+        }
+
+        .comet::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 80px; 
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #87CEFA 50%, #E0FFFF 100%);
+            transform: translateX(-80px); 
+            opacity: 0.7;
+            filter: blur(2px);
+        }
+
+        .satellite {
+            width: 6px;
+            height: 6px;
+            background-color: #A9A9A9;
+            border-radius: 50%;
+            box-shadow: 0 0 8px 1px #A9A9A9;
+            animation: celestial-path 40s linear infinite;
+        }
+        
+    </style>
+</head>
+<body>
+
+<audio id="click-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-game-click-1209.mp3" preload="auto"></audio>
+<audio id="correct-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-positive-notification-951.mp3" preload="auto"></audio>
+<audio id="wrong-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-app-error-2976.mp3" preload="auto"></audio>
+
+<div class="celestial-object comet" style="animation-delay: 0s;"></div>
+<div class="celestial-object comet" style="animation-delay: 12s;"></div>
+<div class="celestial-object satellite" style="animation-delay: 5s;"></div>
+<div class="celestial-object satellite" style="animation-delay: 20s;"></div>
+
+
+<div id="floating-emoji-container"></div>
+
+<div class="quiz-container">
+    <button id="theme-toggle-btn" title="Change Theme / තේමාව වෙනස් කරන්න">🎨</button>
+
+    <div id="start-screen">
+        <span style="font-size: 4em;">🎧🚀</span>
+        <h1>Sound Explorer Adventure!</h1>
+        <p class="subtitle sinhala">ශබ්ද ගවේෂක වික්‍රමය!</p>
+        <p class="lang-en" style="font-size: 1.1em; color: #475569;">Welcome! You can change the colors too! Complete 30 questions to become a Sound Master.</p>
+        <p class="sinhala" style="font-size: 1.1em; color: #475569;">සාදරයෙන් පිළිගනිමු! ඔබට තේමාවේ වර්ණ වෙනස් කළ හැක! ශබ්ද මාස්ටර් කෙනෙකු වීමට ප්‍රශ්න 30 සම්පූර්ණ කරන්න.</p>
+        <button id="start-btn">Start Adventure! / වික්‍රමය අරඹන්න!</button>
+    </div>
+
+    <div id="quiz-screen" style="display:none;">
+        <div class="status-bar">
+            <div>
+                <span id="q-number-en">Question: 1/30</span>
+                <span id="q-number-si" class="sinhala">ප්‍රශ්නය: 1/30</span>
+            </div>
+            <div>
+                <span id="score-display-en">Score: 0</span>
+                <span id="score-display-si" class="sinhala">ලකුණු: 0</span>
+            </div>
+        </div>
+        
+        <div class="question-box">
+            <p id="feedback-sticker" style="opacity: 0;">❌</p> 
+            <span class="q-type" id="q-type-display"></span>
+            <p id="question-text-en" class="lang-en"></p>
+            <p id="question-text-si" class="sinhala"></p>
+        </div>
+        
+        <p id="explanation-text-en" class="explanation-text lang-en" style="display:none;"></p>
+        <p id="explanation-text-si" class="explanation-text sinhala" style="display:none;"></p>
+        
+        <div id="options-area">
+            <div id="options-container" class="options-container">
+                </div>
+            
+            <div id="fitb-container" style="display: none;">
+                <input type="text" id="fitb-input" placeholder="Type your answer here (English or Sinhala word)">
+            </div>
+
+            <div id="dnd-area" style="display: none;">
+                <div id="drop-zone-container" class="drop-zone-container">
+                    </div>
+                <div id="draggable-options" class="draggable-options">
+                    </div>
+            </div>
+        </div>
+        
+        <button id="next-btn" style="display: none;">Next Question / ඊළඟ ප්‍රශ්නය ➡️</button>
+    </div>
+
+    <div id="results-screen" style="display:none;">
+        <span style="font-size: 4em;">🎉✨</span>
+        <h2 class="lang-en">Adventure Complete!</h2>
+        <h2 class="sinhala">වික්‍රමය අවසන්!</h2>
+        
+        <p class="score-summary lang-en">Your Final Score: <span id="final-score-en"></span>/30</p>
+        <p class="score-summary sinhala">ඔබේ අවසාන ලකුණු: <span id="final-score-si"></span>/30</p>
+        
+        <p class="lang-en" id="score-message-en"></p>
+        <p class="sinhala" id="score-message-si"></p>
+
+        <button id="restart-btn">Restart Quiz / ප්‍රශ්න විචාරය නැවත අරඹන්න</button>
+    </div>
+
+</div>
+
+<script>
+    const questions = [
+        // --- TRUE/FALSE (10 Questions) ---
+        { type: 'T/F', en: 'An audio file is a picture.', si: 'ශ්‍රව්‍ය ගොනුවක් යනු පින්තූරයකි.', answer: 'False', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Audio files store sound data; image files store visual data like pictures or photos.', explanation_si: 'ශ්‍රව්‍ය ගොනු ශබ්ද දත්ත ගබඩා කරන අතර, රූප ගොනු පින්තූර වැනි දෘශ්‍ය දත්ත ගබඩා කරයි.' },
+        { type: 'T/F', en: 'We use a microphone to record sound.', si: 'ශබ්ද පටිගත කිරීමට මයික්‍රෆෝනයක් භාවිතා කරයි.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'A microphone\'s job is to convert sound waves (vibrations) into electrical signals, which become digital data.', explanation_si: 'මයික්‍රෆෝනයක කාර්යය වන්නේ ශබ්ද තරංග (කම්පන) විද්‍යුත් සංඥා බවට පරිවර්තනය කිරීමයි, එය ඩිජිටල් දත්ත බවට පත් වේ.' },
+        { type: 'T/F', en: 'Cutting out a mistake is called \'Exporting\'.', si: 'වැරැද්දක් ඉවත් කිරීම \'Exporting\' ලෙස හැඳින්වේ.', answer: 'False', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Cutting a mistake is part of Editing. Exporting is saving the finished file for sharing.', explanation_si: 'වැරැද්දක් කැපීම සංස්කරණයේ කොටසකි. Exporting යනු නිමි ගොනුව බෙදා ගැනීම සඳහා සුරැකීමයි.' },
+        { type: 'T/F', en: 'A QR code is a quick way to share a link.', si: 'QR කේතයක් යනු සබැඳියක් බෙදා ගැනීමට ඉක්මන් ක්‍රමයකි.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'QR codes store information like URLs that can be read quickly by a camera or scanner, making sharing easy.', explanation_si: 'QR කේත මගින් කැමරාවක් හෝ ස්කෑනරයක් මඟින් ඉක්මනින් කියවිය හැකි URL වැනි තොරතුරු ගබඩා කරයි, එමඟින් බෙදාගැනීම පහසු වේ.' },
+        { type: 'T/F', en: 'MP3 files are usually smaller than WAV files.', si: 'MP3 ගොනු සාමාන්‍යයෙන් WAV ගොනු වලට වඩා කුඩාය.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'MP3 uses compression to reduce file size, while WAV files are usually uncompressed and much larger.', explanation_si: 'MP3 ගොනු ප්‍රමාණය අඩු කිරීමට සම්පීඩනය භාවිතා කරන අතර, WAV ගොනු සම්පීඩනය නොකළ අතර වඩා විශාල වේ.' },
+        { type: 'T/F', en: 'To Amplify means to make the sound softer.', si: 'Amplify කිරීම යනු ශබ්දය මෘදු කිරීමයි.', answer: 'False', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Amplify means to increase the volume or magnitude of a sound, making it louder.', explanation_si: 'Amplify කිරීම යනු ශබ්දයක ප්‍රමාණය හෝ විශාලත්වය වැඩි කිරීම, එය ශබ්ද කිරීමයි.' },
+        { type: 'T/F', en: 'A smartphone can record an audio file.', si: 'ස්මාර්ට් ජංගම දුරකථනයකට ශ්‍රව්‍ය ගොනුවක් පටිගත කළ හැකිය.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Smartphones have built-in microphones and recording software to capture audio.', explanation_si: 'ස්මාර්ට් ජංගම දුරකථන වල ශබ්ද පටිගත කිරීම සඳහා බිල්ට්-ඉන් මයික්‍රෆෝන සහ මෘදුකාංග ඇත.' },
+        { type: 'T/F', en: 'Layering puts two sounds together.', si: 'Layering යනු ශබ්ද දෙකක් එකට තැබීමයි.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Layering is the process of mixing multiple audio tracks (like voice and music) to play at the same time.', explanation_si: 'ස්ථරගත කිරීම (Layering) යනු බහු ශ්‍රව්‍ය පථ (කටහඬ සහ සංගීතය වැනි) එකවර වාදනය කිරීම සඳහා මිශ්‍ර කිරීමේ ක්‍රියාවලියයි.' },
+        { type: 'T/F', en: 'You should Export your final finished audio.', si: 'ඔබ ඔබේ අවසන් ශ්‍රව්‍ය ගොනුව Export කළ යුතුය.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Exporting converts your project\'s tracks into a single, shareable file format (like MP3 or WAV).', explanation_si: 'Exporting මගින් ඔබේ ව්‍යාපෘතියේ පථ තනි, බෙදාගත හැකි ගොනු ආකෘතියකට (MP3 හෝ WAV වැනි) පරිවර්තනය කරයි.' },
+        { type: 'T/F', en: 'Sound is made by things that vibrate (shake).', si: 'ශබ්දය ඇතිවන්නේ කම්පනය වන (සෙලවෙන) දේවලින්ය.', answer: 'True', options: [{ en: 'True', si: 'සත්‍ය' }, { en: 'False', si: 'අසත්‍ය' }], explanation_en: 'Vibrations create waves of pressure in the air, which is what we hear as sound.', explanation_si: 'කම්පන වාතයේ පීඩන තරංග නිර්මාණය කරයි, එය අපට ශබ්දය ලෙස ඇසේ.' },
+
+        // --- MULTIPLE CHOICE (10 Questions) ---
+        { type: 'MCQ', en: 'Which device changes sound waves into digital data?', si: 'ශබ්ද තරංග ඩිජිටල් දත්ත බවට පත් කරන්නේ කුමන උපකරණයද?', answer: 'Microphone', options: [{ en: 'Speaker', si: 'ස්පීකරය' }, { en: 'Microphone', si: 'මයික්‍රෆෝනය' }, { en: 'Keyboard', si: 'යතුරු පුවරුව' }, { en: 'Monitor', si: 'මොනිටරය' }], explanation_en: 'The Microphone captures analog sound and converts it into a digital signal that the computer can store.', explanation_si: 'මයික්‍රෆෝනය ඇනලොග් ශබ්දය ග්‍රහණය කර එය පරිගණකයට ගබඩා කළ හැකි ඩිජිටල් සංඥාවක් බවට පරිවර්තනය කරයි.' },
+        { type: 'MCQ', en: 'What is it called when you remove a sneeze from a recording?', si: 'පටිගත කිරීමකින් කිවිසුමක් ඉවත් කිරීමට කියන්නේ කුමක්ද?', answer: 'Editing', options: [{ en: 'Printing', si: 'මුද්‍රණය කිරීම' }, { en: 'Reading', si: 'කියවීම' }, { en: 'Exporting', si: 'Export කිරීම' }, { en: 'Editing', si: 'සංස්කරණය' }], explanation_en: 'Editing includes removing unwanted parts, like coughs or sneezes, to clean up the final audio file.', explanation_si: 'සංස්කරණයට අවසන් ශ්‍රව්‍ය ගොනුව පිරිසිදු කිරීමට කැස්ස හෝ කිවිසුම් වැනි අනවශ්‍ය කොටස් ඉවත් කිරීම ඇතුළත් වේ.' },
+        { type: 'MCQ', en: 'Which format is known for keeping a lot of detail (bigger file)?', si: 'වැඩි විස්තර තබා ගැනීමට දන්නා ආකෘතිය (විශාල ගොනුව) කුමක්ද?', answer: 'WAV', options: [{ en: 'PNG', si: 'PNG' }, { en: 'MP3', si: 'MP3' }, { en: 'WAV', si: 'WAV' }, { en: 'DOC', si: 'DOC' }], explanation_en: 'WAV files are uncompressed and therefore keep the original, highest quality sound data, resulting in a large file size.', explanation_si: 'WAV ගොනු සම්පීඩනය නොකළ අතර, එබැවින් විශාල ගොනු ප්‍රමාණයකින් යුත් මුල්, ඉහළම ගුණාත්මක ශබ්ද දත්ත තබා ගනී.' },
+        { type: 'MCQ', en: 'What is the opposite of \'Import\'?', si: 'ගොනුවක් ඇතුල් කිරීමේ (Import) විරුද්ධ පදය කුමක්ද?', answer: 'Export', options: [{ en: 'Record', si: 'පටිගත කිරීම' }, { en: 'Edit', si: 'සංස්කරණය' }, { en: 'Export', si: 'පිටතට ගැනීම' }, { en: 'Layer', si: 'ස්ථරගත කිරීම' }], explanation_en: 'Import means bringing a file INTO the software, and Export means sending the final file OUT of the software.', explanation_si: 'Import යනු ගොනුවක් මෘදුකාංගයට ඇතුල් කිරීම වන අතර, Export යනු අවසන් ගොනුව මෘදුකාංගයෙන් පිටතට යැවීමයි.' },
+        { type: 'MCQ', en: 'Which is an example of an Audio File in daily life?', si: 'දෛනික ජීවිතයේ ශ්‍රව්‍ය ගොනුවකට උදාහරණයක් කුමක්ද?', answer: 'Voice Message', options: [{ en: 'Typed Text', si: 'ටයිප් කළ පාඨය' }, { en: 'Selfie Photo', si: 'සෙල්ෆි ඡායාරූපය' }, { en: 'Voice Message', si: 'හඬ පණිවිඩය' }, { en: 'Paper Book', si: 'කඩදාසි පොත' }], explanation_en: 'A voice message, or audio recording, captures and stores sound, making it a digital audio file.', explanation_si: 'හඬ පණිවිඩයක් හෝ ශ්‍රව්‍ය පටිගත කිරීමක් ශබ්දය ග්‍රහණය කර ගබඩා කරයි, එය ඩිජිටල් ශ්‍රව්‍ය ගොනුවක් බවට පත් කරයි.' },
+        { type: 'MCQ', en: 'Why do we edit audio?', si: 'අපි ශ්‍රව්‍ය සංස්කරණය කරන්නේ ඇයි?', answer: 'To fix mistakes', options: [{ en: 'To break the computer', si: 'පරිගණකය කැඩීමට' }, { en: 'To fix mistakes', si: 'වැරදි නිවැරදි කිරීමට' }, { en: 'To make it silent', si: 'නිහඬ කිරීමට' }, { en: 'To draw a picture', si: 'පින්තූරයක් ඇඳීමට' }], explanation_en: 'Editing is primarily done to improve the quality of the recording by removing errors, trimming silences, and adjusting volume.', explanation_si: 'සංස්කරණය කිරීම මූලික වශයෙන් සිදු කරනුයේ දෝෂ ඉවත් කිරීම, නිශ්ශබ්දතාවය කැපීම සහ ශබ්දය සකස් කිරීම මගින් පටිගත කිරීමේ ගුණාත්මකභාවය වැඩි දියුණු කිරීම සඳහා ය.' },
+        { type: 'MCQ', en: 'If a sound is too quiet, you should:', si: 'ශබ්දයක් ඉතා නිහඬ නම්, ඔබ කළ යුත්තේ:', answer: 'Amplify it', options: [{ en: 'Export it', si: 'Export කිරීම' }, { en: 'Cut it', si: 'කැපීම' }, { en: 'Amplify it', si: 'විස්තාරණය කිරීම' }, { en: 'Mute it', si: 'නිශ්ශබ්ද කිරීම' }], explanation_en: 'Amplify is the technical term for increasing the volume or gain of an audio track to make it louder.', explanation_si: 'Amplify යනු ශ්‍රව්‍ය පථයක පරිමාව වැඩි කිරීම සඳහා වන තාක්ෂණික පදයයි.' },
+        { type: 'MCQ', en: 'What does sound cause in the air?', si: 'වාතයේ ශබ්දය ඇති කරන්නේ කුමක්ද?', answer: 'Vibrations', options: [{ en: 'Colors', si: 'වර්ණ' }, { en: 'Sleep', si: 'නින්ද' }, { en: 'Vibrations', si: 'කම්පන' }, { en: 'Silence', si: 'නිශ්ශබ්දතාව' }], explanation_en: 'Sound travels as vibrations or waves of pressure through the air (or other mediums).', explanation_si: 'ශබ්දය වාතය හරහා කම්පන හෝ පීඩන තරංග ලෙස ගමන් කරයි.' },
+        { type: 'MCQ', en: 'What is the bumpy line showing sound intensity called?', si: 'ශබ්දයේ තීව්‍රතාව පෙන්වන ගැටිති රේඛාව හඳුන්වන්නේ කුමක්ද?', answer: 'Waveform', options: [{ en: 'Timeline', si: 'කාල රේඛාව' }, { en: 'Data Chart', si: 'දත්ත සටහන' }, { en: 'Waveform', si: 'තරංග ආකෘතිය' }, { en: 'Volume Bar', si: 'වෙළුම් තීරුව' }], explanation_en: 'The Waveform is the visual representation of the sound\'s amplitude (volume) over time.', explanation_si: 'තරංග ආකෘතිය (Waveform) යනු කාලයත් සමඟ ශබ්දයේ විස්තාරය (පරිමාව) දෘශ්‍ය නිරූපණයයි.' },
+        { type: 'MCQ', en: 'What is the term for putting music under a recorded voice?', si: 'පටිගත කරන ලද කටහඬක් යට සංගීතය තැබීමේ පදය කුමක්ද?', answer: 'Layering', options: [{ en: 'Trimming', si: 'කපා හැරීම' }, { en: 'Exporting', si: 'පිටතට ගැනීම' }, { en: 'Layering', si: 'ස්ථරගත කිරීම' }, { en: 'Filtering', si: 'පෙරීම' }], explanation_en: 'Layering is stacking multiple audio tracks (like music and voice) on top of each other so they play together.', explanation_si: 'ස්ථරගත කිරීම (Layering) යනු සංගීතය සහ කටහඬ වැනි බහු ශ්‍රව්‍ය පථ එකට වාදනය වන පරිදි එකිනෙක මත ගොඩගැසීමයි.' },
+
+        // --- FILL-IN-THE-BLANK (5 Questions) ---
+        { type: 'FITB', en: 'The special equipment used to record sound is a **Microphone**.', si: 'ශබ්ද පටිගත කිරීමට භාවිතා කරන විශේෂ උපකරණය **මයික්‍රෆෝනය** වේ.', answer: ['Microphone', 'මයික්‍රෆෝනය'], explanation_en: 'The microphone is the input device for capturing and converting sound into digital data.', explanation_si: 'මයික්‍රෆෝනය යනු ශබ්දය ඩිජිටල් දත්ත බවට පරිවර්තනය කිරීම සඳහා වන ආදාන උපාංගයයි.' },
+        { type: 'FITB', en: 'To save a file for sharing, you must **Export** it.', si: 'බෙදා ගැනීමට ගොනුවක් සුරැකීමට, ඔබ එය **Export** කළ යුතුය.', answer: ['Export', 'පිටතට ගැනීම', 'Export කිරීම'], explanation_en: 'Exporting flattens all the tracks and saves the final result as a single audio file.', explanation_si: 'Exporting මඟින් සියලුම පථ සමතලා කර අවසාන ප්‍රතිඵලය තනි ශ්‍රව්‍ය ගොනුවක් ලෙස සුරකියි.' },
+        { type: 'FITB', en: '**WAV** is an audio file format that keeps the highest quality.', si: 'ඉහළම ගුණාත්මක බව තබා ගන්නා ශ්‍රව්‍ය ගොනු ආකෘතිය **WAV** වේ.', answer: ['WAV'], explanation_en: 'WAV is an uncompressed, lossless format known for retaining maximum audio quality, resulting in large file sizes.', explanation_si: 'WAV යනු සම්පීඩනය නොකළ, පාඩු රහිත ආකෘතියක් වන අතර එය උපරිම ශ්‍රව්‍ය ගුණාත්මක භාවය රඳවා තබා ගැනීම සඳහා ප්‍රසිද්ධය.' },
+        { type: 'FITB', en: 'Cutting the very start or end of the audio is called **Trimming**.', si: 'ශ්‍රව්‍ය ගොනුවක ආරම්භය හෝ අවසානය කැපීම **Trimming** ලෙස හැඳින්වේ.', answer: ['Trimming', 'කපා හැරීම'], explanation_en: 'Trimming is a quick edit used to cut off unnecessary silence or mistakes at the beginning or end of a track.', explanation_si: 'Trimming යනු ධාවන පථයක ආරම්භයේ හෝ අවසානයේ ඇති අනවශ්‍ය නිශ්ශබ්දතාව හෝ වැරදි කපා හැරීමට භාවිතා කරන ඉක්මන් සංස්කරණයකි.' },
+        { type: 'FITB', en: 'An audio file is a digital **Memory** of a sound.', si: 'ශ්‍රව්‍ය ගොනුවක් යනු ශබ්දයක ඩිජිටල් **මතකයකි**.', answer: ['Memory', 'මතකය'], explanation_en: 'The digital file stores the information (a memory) about the sound waves that were captured by the microphone.', explanation_si: 'ඩිජිටල් ගොනුව මයික්‍රෆෝනය මගින් ග්‍රහණය කරන ලද ශබ්ද තරංග පිළිබඳ තොරතුරු (මතකය) ගබඩා කරයි.' },
+        
+        // --- DRAG AND DROP (5 Questions, Q26-Q30) ---
+        { 
+            type: 'DND', 
+            en: 'The file format best known for its small size is **[DROP_ZONE]**.', 
+            si: 'කුඩා ප්‍රමාණය නිසා වඩාත් ප්‍රසිද්ධ ගොනු ආකෘතිය **[DROP_ZONE]** වේ.', 
+            answer: 'MP3', 
+            options: ['WAV', 'MP3', 'QR Code', 'PNG'],
+            explanation_en: 'MP3 uses lossy compression to significantly reduce file size, making it ideal for sharing and saving space.', 
+            explanation_si: 'MP3 මඟින් ගොනු ප්‍රමාණය සැලකිය යුතු ලෙස අඩු කිරීමට lossy සම්පීඩනය භාවිතා කරයි, එය බෙදාගැනීම සහ ඉඩ ඉතිරි කිරීම සඳහා වඩාත් සුදුසු වේ.' 
+        },
+        { 
+            type: 'DND', 
+            en: 'The bumpy line showing sound intensity is called a **[DROP_ZONE]**.', 
+            si: 'ශබ්දයේ තීව්‍රතාව පෙන්වන ගැටිති රේඛාව හඳුන්වන්නේ **[DROP_ZONE]** ලෙසිනි.', 
+            answer: 'Waveform', 
+            options: ['Timeline', 'Waveform', 'Volume Bar', 'Data Chart'],
+            explanation_en: 'The waveform visualizes the amplitude (volume) of the audio and is essential for editing.', 
+            explanation_si: 'තරංග ආකෘතිය (Waveform) ශ්‍රව්‍යයේ විස්තාරය (පරිමාව) දෘශ්‍යමාන කරන අතර සංස්කරණය සඳහා අත්‍යවශ්‍ය වේ.'
+        },
+        { 
+            type: 'DND', 
+            en: 'The action of cleaning up a recording to fix mistakes is called **[DROP_ZONE]**.', 
+            si: 'වැරදි නිවැරදි කිරීමට පටිගත කිරීමක් පිරිසිදු කිරීමේ ක්‍රියාව **[DROP_ZONE]** ලෙස හැඳින්වේ.', 
+            answer: 'Editing', 
+            options: ['Recording', 'Amplify', 'Export', 'Editing'],
+            explanation_en: 'Editing covers all changes made to the audio after recording, from cutting parts to adding effects.', 
+            explanation_si: 'සංස්කරණයට (Editing) පටිගත කිරීමෙන් පසු ශ්‍රව්‍ය සඳහා සිදු කරන සියලුම වෙනස්කම් ඇතුළත් වේ, කොටස් කැපීම හෝ ප්‍රයෝග එක් කිරීම වැනි.'
+        },
+        { 
+            type: 'DND', 
+            en: 'A **[DROP_ZONE]** program is needed to view and change a waveform.', 
+            si: 'waveform එකක් බැලීමට සහ වෙනස් කිරීමට **[DROP_ZONE]** වැඩසටහනක් අවශ්‍ය වේ.', 
+            answer: 'Software', 
+            options: ['Speaker', 'Microphone', 'Keyboard', 'Software'],
+            explanation_en: 'Audio editing software (like Audacity) is necessary to digitally manipulate and visualize the audio data.', 
+            explanation_si: 'ශ්‍රව්‍ය දත්ත ඩිජිටල් ලෙස හැසිරවීමට සහ දෘශ්‍යමාන කිරීමට ශ්‍රව්‍ය සංස්කරණ මෘදුකාංගයක් (Audacity වැනි) අවශ්‍ය වේ.'
+        },
+        { 
+            type: 'DND', 
+            en: 'Putting background music under a voice track is an example of **[DROP_ZONE]**.', 
+            si: 'කටහඬක් යට පසුබිම් සංගීතය තැබීම **[DROP_ZONE]** සඳහා උදාහරණයකි.', 
+            answer: 'Layering', 
+            options: ['Trimming', 'Layering', 'Filtering', 'Amplify'],
+            explanation_en: 'Layering means placing tracks on different layers of the timeline to play simultaneously, which is typical for voiceovers with music.', 
+            explanation_si: 'ස්ථරගත කිරීම (Layering) යනු කටහඬ සහ සංගීතය වැනි පථ එකවර වාදනය කිරීම සඳහා කාලරාමුවේ විවිධ ස්ථර මත තැබීමයි.'
+        }
+    ];
+
+    // UPDATED: Replaced clickable hints with decorative flowers and animals
+    const floatingEmojis = [
+        '🌸', '🌼', '🌺', '🦋', '🐝', '🐞', '🦢', '🕊️', '🌿', '🍃', '✨', '🪐'
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+    const totalQuestions = questions.length;
+
+    // DOM Elements
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultsScreen = document.getElementById('results-screen');
+    const startBtn = document.getElementById('start-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    const qNumberEn = document.getElementById('q-number-en');
+    const qNumberSi = document.getElementById('q-number-si');
+    const scoreDisplayEn = document.getElementById('score-display-en');
+    const scoreDisplaySi = document.getElementById('score-display-si');
+    const questionTextEn = document.getElementById('question-text-en');
+    const questionTextSi = document.getElementById('question-text-si');
+    const qTypeDisplay = document.getElementById('q-type-display');
+    const optionsContainer = document.getElementById('options-container');
+    const fitbContainer = document.getElementById('fitb-container');
+    const fitbInput = document.getElementById('fitb-input');
+    const dndArea = document.getElementById('dnd-area');
+    const dropZoneContainer = document.getElementById('drop-zone-container');
+    const draggableOptionsContainer = document.getElementById('draggable-options');
+    const finalScoreEn = document.getElementById('final-score-en');
+    const finalScoreSi = document.getElementById('final-score-si');
+    const scoreMessageEn = document.getElementById('score-message-en');
+    const scoreMessageSi = document.getElementById('score-message-si');
+    const feedbackSticker = document.getElementById('feedback-sticker');
+    const explanationTextEn = document.getElementById('explanation-text-en');
+    const explanationTextSi = document.getElementById('explanation-text-si');
+    // REMOVED: const hintPopup = document.getElementById('hint-popup');
+    const emojiContainer = document.getElementById('floating-emoji-container');
+    
+    // Audio element references
+    const clickSound = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-game-click-1209.mp3");
+    const correctSound = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-positive-notification-951.mp3");
+    const wrongSound = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-app-error-2976.mp3");
+
+
+    // --- SOUND FUNCTIONS ---
+    function playClick() { clickSound.currentTime = 0; clickSound.play(); }
+    function playCorrect() { correctSound.currentTime = 0; correctSound.play(); }
+    function playWrong() { wrongSound.currentTime = 0; wrongSound.play(); }
+    
+    // --- THEME SWITCHING ---
+    function toggleTheme() {
+        playClick(); 
+        const root = document.documentElement;
+        const currentTheme = root.getAttribute('data-theme');
+        const newTheme = (currentTheme === 'secondary') ? 'default' : 'secondary';
+        root.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+    }
+    
+    // Apply saved theme on load
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedTheme = localStorage.getItem('theme') || 'default';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    });
+    
+    // REMOVED: function showHint(hint_en, hint_si) {...}
+
+    // UPDATED: No more click handlers or hint logic
+    function createFloatingEmojis() {
+        emojiContainer.innerHTML = ''; 
+        const containerWidth = window.innerWidth;
+        const containerHeight = window.innerHeight;
+
+        floatingEmojis.forEach((emoji, index) => {
+            const emojiDiv = document.createElement('div');
+            emojiDiv.classList.add('floating-emoji');
+            emojiDiv.textContent = emoji;
+
+            const x = Math.floor(Math.random() * (containerWidth * 0.8));
+            const y = Math.floor(Math.random() * (containerHeight * 0.8));
+
+            emojiDiv.style.left = `${x}px`;
+            emojiDiv.style.top = `${y}px`;
+            emojiDiv.style.animationDelay = `${index * 1.5}s`;
+            
+            const scale = 1 + Math.random() * 0.5; 
+            emojiDiv.style.setProperty('--scale', scale); 
+
+            // NO CLICK HANDLER ADDED
+            // NO POINTER-EVENTS: ALL, CSS is set to 'none'
+
+            emojiContainer.appendChild(emojiDiv);
+        });
+    }
+
+    // --- QUIZ LOGIC ---
+
+    function getScoreMessage(finalScore) {
+        const percentage = (finalScore / totalQuestions) * 100;
+        let enMessage, siMessage;
+
+        if (percentage >= 80) {
+            enMessage = "Fantastic job! You are a top-level Sound Explorer! Keep creating!";
+            siMessage = "අතිවිශිෂ්ටයි! ඔබ ඉහළම මට්ටමේ ශබ්ද ගවේෂකයෙක්! දිගටම නිර්මාණය කරන්න!";
+        } else if (percentage >= 50) {
+            enMessage = "Great effort! You know a lot about audio files. Practice a little more!";
+            siMessage = "විශිෂ්ට උත්සාහයක්! ඔබ ශ්‍රව්‍ය ගොනු ගැන බොහෝ දේ දන්නවා. තව ටිකක් පුහුණු වන්න!";
+        } else {
+            enMessage = "Good start! Review the presentation again to learn the basics.";
+            siMessage = "හොඳ ආරම්භයක්! මූලික කරුණු ඉගෙන ගැනීමට නැවත ඉදිරිපත් කිරීම සමාලෝචනය කරන්න.";
+        }
+        return { en: enMessage, si: siMessage };
+    }
+
+    function updateScoreDisplay() {
+        qNumberEn.textContent = `Question: ${currentQuestionIndex + 1}/${totalQuestions}`;
+        qNumberSi.textContent = `ප්‍රශ්නය: ${currentQuestionIndex + 1}/${totalQuestions}`;
+        scoreDisplayEn.textContent = `Score: ${score}`;
+        scoreDisplaySi.textContent = `ලකුණු: ${score}`;
+    }
+
+    function setFeedback(isCorrect, expectedAnswer) {
+        const questionBox = document.querySelector('.question-box');
+        // Reset and restart animation to stop the previous one smoothly
+        questionBox.style.animation = 'none';
+        void questionBox.offsetWidth;
+        questionBox.style.animation = 'popIn 0.4s ease-out';
+        
+        feedbackSticker.style.opacity = 1;
+        
+        if (isCorrect) {
+            feedbackSticker.textContent = '✅';
+            feedbackSticker.classList.add('correct-check'); // BIGGER CORRECT EMOJI CLASS
+            feedbackSticker.style.color = 'var(--color-success)';
+            playCorrect(); 
+        } else {
+            const answerText = Array.isArray(expectedAnswer) ? expectedAnswer[0] : expectedAnswer;
+            feedbackSticker.textContent = `❌ (${answerText})`;
+            feedbackSticker.classList.remove('correct-check'); 
+            feedbackSticker.style.color = 'var(--color-danger)';
+            playWrong(); 
+        }
+    }
+
+    // Consolidated checkAnswer to handle all types
+    function checkAnswer(selectedAnswer) {
+        if (answered) return;
+        answered = true;
+        
+        const currentQ = questions[currentQuestionIndex];
+        
+        // Handle all question types: MCQ, T/F, FITB, DND
+        let isCorrect;
+        if (currentQ.type === 'FITB') {
+             isCorrect = currentQ.answer.some(ans => selectedAnswer.toLowerCase().trim() === ans.toLowerCase());
+        } else if (currentQ.type === 'DND') {
+            const dropPlaceholder = dropZoneContainer.querySelector('.drop-placeholder');
+            const droppedItem = dropPlaceholder.querySelector('.draggable-item');
+            selectedAnswer = droppedItem ? droppedItem.textContent.trim() : '';
+            isCorrect = selectedAnswer === currentQ.answer;
+
+            dropPlaceholder.classList.add(isCorrect ? 'correct' : 'wrong');
+            
+            if (!isCorrect) {
+                // Show the correct answer in the drop zone for DND
+                dropPlaceholder.textContent = currentQ.answer;
+                dropPlaceholder.classList.add('correct');
+                if(droppedItem) droppedItem.style.opacity = '0'; // Hide the user's wrong drop
+            }
+        } else { // MCQ or T/F
+            isCorrect = selectedAnswer === currentQ.answer;
+        }
+
+        // Display feedback sticker
+        setFeedback(isCorrect, currentQ.answer);
+
+        if (isCorrect) {
+            score++;
+        } 
+        
+        // --- Display Explanation ---
+        explanationTextEn.textContent = currentQ.explanation_en;
+        explanationTextSi.textContent = currentQ.explanation_si;
+        explanationTextEn.style.display = 'block';
+        explanationTextSi.style.display = 'block';
+        
+        // Apply color to explanation text
+        const explanationColor = isCorrect ? 'var(--color-success)' : 'var(--color-danger)';
+        explanationTextEn.style.borderColor = explanationColor;
+        explanationTextSi.style.borderColor = explanationColor;
+        
+        // Apply visual feedback for MCQ/T&F
+        if (currentQ.type === 'MCQ' || currentQ.type === 'T/F') {
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+            buttons.forEach(btn => {
+                const btnAnswer = btn.getAttribute('data-answer');
+                
+                // Highlight the correct answer GREEN (ALWAYS)
+                if (btnAnswer === currentQ.answer) {
+                    btn.classList.add('correct');
+                } 
+                
+                // Highlight the selected answer RED (Only if it was wrong)
+                if (btnAnswer === selectedAnswer && !isCorrect) {
+                     btn.classList.add('wrong');
+                }
+                
+                btn.disabled = true;
+            });
+        } else if (currentQ.type === 'FITB') {
+            fitbInput.disabled = true;
+            fitbInput.style.borderColor = isCorrect ? 'var(--color-success)' : 'var(--color-danger)';
+        }
+
+        // Disable input/draggables and enable next button to advance
+        dndArea.querySelectorAll('.draggable-item').forEach(item => item.draggable = false);
+        
+        nextBtn.style.display = 'block';
+        nextBtn.textContent = 'Next Question / ඊළඟ ප්‍රශ්නය ➡️'; 
+        // Reset the next button handler to the default advance function
+        nextBtn.removeEventListener('click', handleCheckAnswer);
+        nextBtn.addEventListener('click', handleNext); 
+
+        updateScoreDisplay();
+    }
+    
+    // Unified check function for FITB and DND (called by next button)
+    function handleCheckAnswer() {
+        playClick();
+        if (answered) return; 
+
+        const currentQ = questions[currentQuestionIndex];
+        if (currentQ.type === 'FITB') {
+            checkAnswer(fitbInput.value);
+        } else if (currentQ.type === 'DND') {
+            // DND check relies on the content of the drop zone
+            checkAnswer();
+        }
+    }
+
+    // --- DRAG AND DROP HANDLERS ---
+    let draggedItem = null;
+
+    function handleDragStart(e) {
+        if (answered) return;
+        draggedItem = e.target;
+        e.dataTransfer.setData('text/plain', e.target.textContent);
+        e.dataTransfer.effectAllowed = 'move';
+        setTimeout(() => e.target.style.opacity = '0.5', 0); // Visual cue
+    }
+
+    function handleDragOver(e) {
+        if (answered) return;
+        e.preventDefault(); 
+        e.dataTransfer.dropEffect = 'move';
+    }
+
+    function handleDrop(e) {
+        if (answered || !draggedItem) return;
+        e.preventDefault();
+
+        const dropPlaceholder = dropZoneContainer.querySelector('.drop-placeholder');
+        
+        // Only allow dropping onto the placeholder
+        if (e.target === dropPlaceholder || dropPlaceholder.contains(e.target)) {
+            // Check if there is already an item in the drop zone
+            if (dropPlaceholder.children.length > 0) {
+                // Move existing item back to options container and make it visible
+                const existingItem = dropPlaceholder.firstChild;
+                existingItem.style.opacity = '1';
+                draggableOptionsContainer.appendChild(existingItem);
+            }
+
+            // Place the new item in the drop zone
+            dropPlaceholder.appendChild(draggedItem);
+            draggedItem.style.opacity = '1';
+            dropPlaceholder.classList.add('filled');
+            
+            // Enable Check Answer button after successful drop
+            nextBtn.style.display = 'block';
+            nextBtn.textContent = 'Check Answer / පිළිතුර පරීක්ෂා කරන්න';
+            
+            // Re-set handler to check answer after drop
+            nextBtn.removeEventListener('click', handleNext);
+            nextBtn.addEventListener('click', handleCheckAnswer); 
+        } else {
+            // Reset opacity if dropped outside a valid target
+            draggedItem.style.opacity = '1'; 
+        }
+        draggedItem = null;
+    }
+    
+    function createDNDArea(currentQ) {
+        // Clear previous state and listeners
+        dropZoneContainer.innerHTML = '';
+        draggableOptionsContainer.innerHTML = '';
+        dndArea.removeEventListener('dragover', handleDragOver);
+        dndArea.removeEventListener('drop', handleDrop);
+        
+        // 1. Create the question phrase with drop zone
+        const dropPlaceholderHTML = `<span class="drop-placeholder" data-drop-target="true">Drag Here</span>`;
+        const enHtml = currentQ.en.replace('**[DROP_ZONE]**', dropPlaceholderHTML);
+        const siHtml = currentQ.si.replace('**[DROP_ZONE]**', dropPlaceholderHTML);
+        
+        dropZoneContainer.innerHTML = `<span class="lang-en">${enHtml}</span> <br class="lang-en" style="display:none;"/> <span class="sinhala">${siHtml}</span>`;
+
+        // 2. Create draggable items
+        const shuffledOptions = [...currentQ.options].sort(() => Math.random() - 0.5);
+        
+        shuffledOptions.forEach(option => {
+            const item = document.createElement('div');
+            item.classList.add('draggable-item');
+            item.textContent = option;
+            item.setAttribute('draggable', true);
+            item.addEventListener('dragstart', handleDragStart);
+            draggableOptionsContainer.appendChild(item);
+        });
+
+        // 3. Set up drag/drop listeners on the container
+        dndArea.addEventListener('dragover', handleDragOver);
+        dndArea.addEventListener('drop', handleDrop);
+        
+        // Set up next button to check answer
+        nextBtn.style.display = 'block';
+        nextBtn.textContent = 'Check Answer / පිළිතුර පරීක්ෂා කරන්න';
+        nextBtn.removeEventListener('click', handleNext);
+        nextBtn.addEventListener('click', handleCheckAnswer); 
+    }
+
+    function loadQuestion() {
+        if (currentQuestionIndex >= totalQuestions) {
+            showResults();
+            return;
+        }
+
+        const currentQ = questions[currentQuestionIndex];
+        
+        // Reset state
+        answered = false;
+        nextBtn.style.display = 'none';
+        optionsContainer.style.display = 'none';
+        fitbContainer.style.display = 'none';
+        dndArea.style.display = 'none';
+        fitbInput.value = '';
+        fitbInput.disabled = false;
+        feedbackSticker.style.opacity = 0; 
+        
+        // Hide explanation area
+        explanationTextEn.style.display = 'none';
+        explanationTextSi.style.display = 'none';
+
+        // Apply pop-in animation to question box
+        const questionBox = document.querySelector('.question-box');
+        questionBox.style.animation = 'none';
+        void questionBox.offsetWidth; 
+        questionBox.style.animation = 'popIn 0.4s ease-out';
+
+        // Update question display
+        questionTextEn.innerHTML = currentQ.en.replace(/\*\*(.*?)\*\*/g, '<span style="color: var(--color-primary); font-weight: 700;">$1</span>'); 
+        questionTextSi.innerHTML = currentQ.si.replace(/\*\*(.*?)\*\*/g, '<span style="color: var(--color-primary); font-weight: 700;">$1</span>');
+        
+        let qTypeEn, qTypeSi;
+        if (currentQ.type === 'T/F' || currentQ.type === 'MCQ') {
+            optionsContainer.style.display = 'grid';
+            optionsContainer.innerHTML = '';
+            
+            qTypeEn = (currentQ.type === 'T/F') ? 'Type: True or False 💡' : 'Type: Multiple Choice 🎯';
+            qTypeSi = (currentQ.type === 'T/F') ? 'වර්ගය: සත්‍ය හෝ අසත්‍ය 💡' : 'වර්ගය: බහුවරණ 🎯';
+
+            optionsContainer.style.gridTemplateColumns = (currentQ.type === 'T/F') ? '1fr 1fr' : '1fr 1fr';
+            currentQ.options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.classList.add('option-btn');
+                btn.innerHTML = `<span class="lang-en">${option.en}</span> / <span class="sinhala">${option.si}</span>`;
+                btn.setAttribute('data-answer', option.en);
+                btn.onclick = () => {
+                    playClick(); 
+                    checkAnswer(option.en);
+                };
+                optionsContainer.appendChild(btn);
+            });
+        } else if (currentQ.type === 'FITB') {
+            fitbContainer.style.display = 'block';
+            fitbInput.style.borderColor = 'var(--color-primary)'; // Reset border color
+            
+            qTypeEn = 'Type: Type the Word ✍️';
+            qTypeSi = 'වර්ගය: වචනය ටයිප් කරන්න ✍️';
+            
+            nextBtn.style.display = 'block'; 
+            nextBtn.textContent = 'Check Answer / පිළිතුර පරීක්ෂා කරන්න';
+            
+            // Set handler to check answer
+            nextBtn.removeEventListener('click', handleNext);
+            nextBtn.addEventListener('click', handleCheckAnswer); 
+            
+            // Add Enter key listener to check answer
+            fitbInput.onkeydown = (e) => {
+                if (e.key === 'Enter' && !answered) {
+                    e.preventDefault(); 
+                    handleCheckAnswer();
+                }
+            };
+            fitbInput.focus(); 
+        } else if (currentQ.type === 'DND') {
+            dndArea.style.display = 'flex';
+
+            qTypeEn = 'Type: Drag and Drop ✍️';
+            qTypeSi = 'වර්ගය: ඇදගෙන යාම සහ දැමීම ✍️';
+
+            createDNDArea(currentQ);
+
+            // Re-inject the question text now without the drop zone placeholder for cleaner display
+            questionTextEn.innerHTML = currentQ.en.replace('**[DROP_ZONE]**', ''); 
+            questionTextSi.innerHTML = currentQ.si.replace('**[DROP_ZONE]**', '');
+        }
+
+        qTypeDisplay.innerHTML = `<span class="lang-en">${qTypeEn}</span> / <span class="sinhala">${qTypeSi}</span>`;
+        updateScoreDisplay();
+    }
+
+    // --- EVENT HANDLERS ---
+    
+    function handleStart() {
+        playClick();
+        startScreen.style.display = 'none';
+        quizScreen.style.display = 'block';
+        currentQuestionIndex = 0;
+        score = 0;
+        loadQuestion();
+        setTimeout(createFloatingEmojis, 100); 
+    }
+    
+    function handleNext() {
+        playClick();
+        if (!answered) return; 
+
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+
+    function showResults() {
+        quizScreen.style.display = 'none';
+        resultsScreen.style.display = 'block';
+        finalScoreEn.textContent = score;
+        finalScoreSi.textContent = score;
+        
+        const message = getScoreMessage(score);
+        scoreMessageEn.textContent = message.en;
+        scoreMessageSi.textContent = message.si;
+    }
+
+    function handleRestart() {
+        playClick();
+        resultsScreen.style.display = 'none';
+        startScreen.style.display = 'block';
+        currentQuestionIndex = 0;
+        score = 0;
+        answered = false;
+        // Reset default next handler
+        nextBtn.removeEventListener('click', handleCheckAnswer);
+        nextBtn.addEventListener('click', handleNext);
+    }
+
+
+    // --- INITIALIZATION ---
+    startBtn.addEventListener('click', handleStart);
+    // nextBtn will be handled dynamically inside loadQuestion
+    restartBtn.addEventListener('click', handleRestart);
+    themeToggleBtn.addEventListener('click', toggleTheme);
+    
+    // Set initial next handler
+    nextBtn.addEventListener('click', handleNext);
+    
+    // Create emojis on initial load
+    createFloatingEmojis(); 
+    updateScoreDisplay(); 
+
+</script>
+
+</body>
+</html>
